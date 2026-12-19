@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, FolderOpen, HardDriveDownload, Link2, Trash2 } from 'lucide-react';
+import { Download, FolderOpen, HardDriveDownload, Trash2 } from 'lucide-react';
 import {
   formatBytesMB,
   MODEL_CATALOG,
@@ -43,8 +43,6 @@ export function ModelManager({
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [classesText, setClassesText] = useState(ai.classNames.join(', '));
-  const [customUrl, setCustomUrl] = useState('');
-  const [urlError, setUrlError] = useState<string | null>(null);
 
   useEffect(() => {
     setClassesText(ai.classNames.join(', '));
@@ -61,7 +59,6 @@ export function ModelManager({
   };
 
   const handleCatalogClick = async (item: CatalogModel) => {
-    setUrlError(null);
     onUpdateAI({ inputSize: item.inputSize });
     await onDownloadModel(
       item.url,
@@ -69,19 +66,6 @@ export function ModelManager({
       item.id,
       item.bundled ? 'bundled' : 'download',
     );
-  };
-
-  const handleCustomUrlDownload = async () => {
-    const trimmed = customUrl.trim();
-    if (!trimmed) return;
-    if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith('/')) {
-      setUrlError('Enter a valid https:// or / relative URL.');
-      return;
-    }
-    setUrlError(null);
-    const tail = trimmed.split('/').pop()?.split('?')[0] || 'custom-model.onnx';
-    const filename = tail.endsWith('.onnx') ? tail : `${tail}.onnx`;
-    await onDownloadModel(trimmed, filename, 'custom', 'download');
   };
 
   const isDownloading = downloadingId !== null;
@@ -148,9 +132,7 @@ export function ModelManager({
           </div>
         )}
 
-        {(aiError || urlError) && (
-          <p className="text-xs text-red-400">{aiError || urlError}</p>
-        )}
+        {aiError && <p className="text-xs text-red-400">{aiError}</p>}
 
         <input
           ref={fileRef}
@@ -198,7 +180,7 @@ export function ModelManager({
         </div>
       </div>
 
-      {/* Built-in & downloadable YOLO26n catalog */}
+      {/* Built-in auto-saved YOLO26n FP16 model */}
       <div className="space-y-2.5">
         <div className="text-xs font-medium text-slate-300">{t.aiDownloadSection}</div>
         <div className="space-y-2">
@@ -225,9 +207,7 @@ export function ModelManager({
                   className={`inline-flex min-h-[40px] w-full min-[400px]:w-auto shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold leading-tight text-center transition-colors cursor-pointer disabled:opacity-50 ${
                     isActive
                       ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-300'
-                      : item.bundled
-                        ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                        : 'bg-white/10 text-slate-100 hover:bg-white/15'
+                      : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
                   }`}
                 >
                   <Download className="h-3.5 w-3.5 shrink-0" />
@@ -236,40 +216,12 @@ export function ModelManager({
                       ? t.aiDownloading
                       : isActive
                         ? t.aiActiveBadge
-                        : item.bundled
-                          ? t.aiLoadBuiltIn
-                          : t.aiDownloadBtn}
+                        : t.aiLoadBuiltIn}
                   </span>
                 </button>
               </div>
             );
           })}
-        </div>
-
-        {/* Custom direct .onnx URL downloader */}
-        <div className="space-y-1.5 pt-2">
-          <label htmlFor="ai-custom-url" className="text-xs text-slate-400">
-            {t.aiCustomUrlLabel}
-          </label>
-          <div className="flex flex-col min-[420px]:flex-row gap-2">
-            <input
-              id="ai-custom-url"
-              type="url"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              placeholder={t.aiCustomUrlPlaceholder}
-              className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-white/12 bg-[#0b0e13] px-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none"
-            />
-            <button
-              type="button"
-              disabled={isDownloading || !customUrl.trim()}
-              onClick={() => void handleCustomUrlDownload()}
-              className="inline-flex min-h-[44px] w-full min-[420px]:w-auto shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3.5 text-xs font-semibold text-slate-950 hover:bg-amber-400 disabled:bg-white/10 disabled:text-slate-500 whitespace-nowrap cursor-pointer"
-            >
-              <Link2 className="h-4 w-4 shrink-0" />
-              <span>{t.aiDownloadBtn}</span>
-            </button>
-          </div>
         </div>
       </div>
 

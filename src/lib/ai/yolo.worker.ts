@@ -81,7 +81,9 @@ async function loadModel(modelBuffer: ArrayBuffer): Promise<void> {
   let lastErr: unknown = null;
   for (const attempt of attempts) {
     try {
-      const created = await ort.InferenceSession.create(modelBuffer, {
+      // Clone bytes per attempt so a failed WebGPU init can never detach the buffer before WASM fallback
+      const bytesCopy = new Uint8Array(modelBuffer.slice(0));
+      const created = await ort.InferenceSession.create(bytesCopy, {
         executionProviders: [attempt.ep],
         graphOptimizationLevel: 'all',
       });
@@ -123,10 +125,12 @@ async function runInference(
 
   const inputSize = fixedInputSize ?? requestedInputSize;
   const t0 = performance.now();
+  let bitmapClosed = false;
   try {
     ensureTensorBuffers(inputSize);
     if (!letterboxCtx || !tensorBuf) {
       bitmap.close();
+      bitmapClosed = true;
       return;
     }
 
@@ -139,6 +143,7 @@ async function runInference(
     letterboxCtx.fillRect(0, 0, inputSize, inputSize);
     letterboxCtx.drawImage(bitmap, meta.padX, meta.padY, drawW, drawH);
     bitmap.close();
+    bitmapClosed = true;
 
     const imgData = letterboxCtx.getImageData(0, 0, inputSize, inputSize).data;
     const hw = inputSize * inputSize;
@@ -168,6 +173,9 @@ async function runInference(
     } else {
       const firstKey = session.outputNames[0];
       const outTensor = outputs[firstKey];
+      if (!outTensor) {
+        throw new Error('Model returned no usable output tensor.');
+      }
       detections = parseYoloOutput(
         outTensor.data as Float32Array,
         outTensor.dims,
@@ -190,6 +198,13 @@ async function runInference(
       backend: activeBackend,
     });
   } catch (err) {
+    if (!bitmapClosed) {
+      try {
+        bitmap.close();
+      } catch {
+        // ignore
+      }
+    }
     self.postMessage({
       type: 'error',
       error: err instanceof Error ? err.message : 'YOLO inference failed',

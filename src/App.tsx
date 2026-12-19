@@ -19,6 +19,10 @@ import { alertEngine, type AlertKind } from './lib/alerts';
 import {
   clearModelFromIDB,
   downloadModelFromUrl,
+  FP16_LOCAL_URL,
+  FP16_MODEL_FILENAME,
+  FP16_MODEL_ID,
+  FP16_REMOTE_URL,
   loadModelBytesFromIDB,
   loadModelMetaFromIDB,
   saveModelToIDB,
@@ -74,6 +78,7 @@ export default function App() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
   const [vendorCacheInfo, setVendorCacheInfo] = useState<{ cached: number; total: number } | null>(null);
+  const modelInitStartedRef = useRef(false);
 
   const videoInputRef = useRef<HTMLInputElement>(null);
 
@@ -207,45 +212,50 @@ export default function App() {
   const handleSaveModelToDevice = useCallback(async () => {
     const bytes = await loadModelBytesFromIDB();
     if (bytes) {
-      triggerBrowserFileDownload(bytes, modelMeta?.name || 'yolo26n.onnx');
+      triggerBrowserFileDownload(bytes, modelMeta?.name || FP16_MODEL_FILENAME);
       return;
     }
-    // Fallback: trigger direct download of built-in /model.onnx
     const a = document.createElement('a');
-    a.href = '/model.onnx';
-    a.download = 'yolo26n.onnx';
+    a.href = FP16_LOCAL_URL;
+    a.download = FP16_MODEL_FILENAME;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
   }, [modelMeta]);
 
+  const autoDownloadFp16 = useCallback(async () => {
+    // Prefer bundled same-origin FP16 /model.onnx (fast + offline via SW), then remote Hugging Face FP16 URL
+    const okLocal = await handleDownloadModel(
+      FP16_LOCAL_URL,
+      FP16_MODEL_FILENAME,
+      FP16_MODEL_ID,
+      'bundled',
+    );
+    if (okLocal) return;
+    await handleDownloadModel(FP16_REMOTE_URL, FP16_MODEL_FILENAME, FP16_MODEL_ID, 'download');
+  }, [handleDownloadModel]);
+
   useEffect(() => {
+    if (modelInitStartedRef.current) return;
+    modelInitStartedRef.current = true;
     void (async () => {
       const meta = await loadModelMetaFromIDB();
-      if (meta) {
-        setModelMeta(meta);
+      // Keep user's custom uploaded model or already-saved FP16 model; auto-migrate stale old FP32/INT8 bundled models
+      const isUpToDate =
+        meta && (meta.source === 'upload' || meta.name === FP16_MODEL_FILENAME);
+      if (isUpToDate) {
         const bytes = await loadModelBytesFromIDB();
-        if (bytes) {
+        if (bytes && bytes.byteLength > 1024) {
+          setModelMeta(meta);
           const worker = ensureYoloWorker();
           const copy = bytes.slice(0);
           worker.postMessage({ type: 'load', buffer: copy }, [copy]);
           return;
         }
       }
-      // First run with no stored model: auto-load built-in /model.onnx (YOLO26n 9.4 MB)
-      try {
-        const dismissed = window.localStorage.getItem('dhunddrive:model-cleared') === '1';
-        if (!dismissed) {
-          const head = await fetch('/model.onnx', { method: 'HEAD' });
-          if (head.ok) {
-            await handleDownloadModel('/model.onnx', 'yolo26n.onnx', 'yolo26n-bundled', 'bundled');
-          }
-        }
-      } catch {
-        // Offline with empty IndexedDB — app continues working with filters + OpenCV potholes
-      }
+      await autoDownloadFp16();
     })();
-  }, [ensureYoloWorker, handleDownloadModel]);
+  }, [ensureYoloWorker, autoDownloadFp16]);
 
   // Cleanup workers & object URLs on unmount
   useEffect(() => {
@@ -265,11 +275,6 @@ export default function App() {
   const handlePickModelFile = useCallback(
     async (file: File) => {
       try {
-        try {
-          window.localStorage.removeItem('dhunddrive:model-cleared');
-        } catch {
-          // ignore
-        }
         setAiStatus('loading');
         setAiError(null);
         const bytes = await file.arrayBuffer();
@@ -287,11 +292,6 @@ export default function App() {
   );
 
   const handleClearModel = useCallback(async () => {
-    try {
-      window.localStorage.setItem('dhunddrive:model-cleared', '1');
-    } catch {
-      // ignore
-    }
     await clearModelFromIDB();
     setModelMeta(null);
     setAiError(null);
@@ -670,11 +670,6 @@ export default function App() {
         downloadProgress={downloadProgress}
         onPickModelFile={(f) => void handlePickModelFile(f)}
         onDownloadModel={async (url, name, id, source) => {
-          try {
-            window.localStorage.removeItem('dhunddrive:model-cleared');
-          } catch {
-            // ignore
-          }
           return handleDownloadModel(url, name, id, source);
         }}
         onSaveModelToDevice={() => void handleSaveModelToDevice()}

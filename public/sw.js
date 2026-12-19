@@ -4,7 +4,7 @@
  * Safe for Vercel static hosting and full airplane-mode operation after first load.
  */
 
-const CACHE_VERSION = 'dhunddrive-v1.0.0';
+const CACHE_VERSION = 'dhunddrive-v1.1.0';
 const APP_CACHE = `${CACHE_VERSION}-app`;
 const VENDOR_CACHE = `${CACHE_VERSION}-vendor`;
 
@@ -127,8 +127,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Vendor binaries: Cache-First (immutable large assets)
-  if (url.pathname.startsWith('/vendor/')) {
+  // Vendor binaries & bundled FP16 ONNX model: Cache-First (immutable large assets)
+  if (url.pathname.startsWith('/vendor/') || url.pathname === '/model.onnx') {
     event.respondWith(
       caches.open(VENDOR_CACHE).then(async (cache) => {
         const cached = await cache.match(request);

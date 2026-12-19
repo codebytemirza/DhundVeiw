@@ -94,19 +94,18 @@ This repository includes `vercel.json` configured for static Vite deployment wit
 
 ---
 
-## Built-in & Downloadable YOLO26n ONNX Models
+## Built-in YOLO26n (FP16) ONNX Model
 
-DhundDrive ships with a real **YOLO26n FP32 ONNX model (`public/model.onnx`, 9.4 MB)** sourced from `onnx-community/yolo26n-ONNX` (`pixel_values` `[1, 3, 640, 640]` → `logits [1, 300, 80]` + `pred_boxes [1, 300, 4]`). It auto-loads and caches in **IndexedDB** on first launch so object detection works out of the box and offline.
+DhundDrive ships with the **YOLO26n FP16 ONNX model (`public/model.onnx`, 4.8 MB)** sourced from `onnx-community/yolo26n-ONNX` (`pixel_values` `[1, 3, 640, 640]` → `logits [1, 300, 80]` + `pred_boxes [1, 300, 4]`). It auto-downloads and saves into **IndexedDB** on first launch (falling back automatically to Hugging Face if `/model.onnx` is missing) so object detection works out of the box and fully offline.
 
-Inside **Controls → AI Model**, you can also:
-- Download smaller **YOLO26n Compact (FP16, 4.8 MB)** or **YOLO26n Lite (INT8, 2.7 MB)** variants with a live progress bar.
-- Download any custom direct `.onnx` URL into IndexedDB.
-- Tap **Save `.onnx`** to download the active model file to your device.
+Inside **Controls → AI Model**, you can:
+- Tap **Save `.onnx`** to download the stored FP16 model file to your device.
+- Tap **Reload FP16** to re-download and refresh the cached model anytime.
 - Pick a local `.onnx` file exported yourself:
 
 ```bash
 # Export end-to-end or classic ONNX at matching input size (320, 416, or 640)
-yolo export model=yolo26n.pt format=onnx imgsz=416
+yolo export model=yolo26n.pt format=onnx imgsz=640
 ```
 
 The worker automatically detects fixed input shapes (e.g., `640×640`) and supports Ultralytics `[1, 300, 6]`, classic `[1, 4+nc, N]`, and Hugging Face dual-output (`logits` + `pred_boxes`) ONNX graphs.

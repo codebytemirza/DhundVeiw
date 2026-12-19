@@ -22,34 +22,22 @@ export interface CatalogModel {
   bundled?: boolean;
 }
 
+export const FP16_MODEL_ID = 'yolo26n-fp16';
+export const FP16_MODEL_FILENAME = 'yolo26n-fp16.onnx';
+export const FP16_LOCAL_URL = '/model.onnx';
+export const FP16_REMOTE_URL =
+  'https://huggingface.co/onnx-community/yolo26n-ONNX/resolve/main/onnx/model_fp16.onnx';
+
 export const MODEL_CATALOG: CatalogModel[] = [
   {
-    id: 'yolo26n-bundled',
-    name: 'YOLO26n (Built-in FP32)',
-    filename: 'yolo26n.onnx',
-    precision: 'FP32',
-    sizeLabel: '9.4 MB',
-    inputSize: 640,
-    url: '/model.onnx',
-    bundled: true,
-  },
-  {
-    id: 'yolo26n-fp16',
-    name: 'YOLO26n Compact (FP16)',
-    filename: 'yolo26n-fp16.onnx',
+    id: FP16_MODEL_ID,
+    name: 'YOLO26n (FP16)',
+    filename: FP16_MODEL_FILENAME,
     precision: 'FP16',
     sizeLabel: '4.8 MB',
     inputSize: 640,
-    url: 'https://huggingface.co/onnx-community/yolo26n-ONNX/resolve/main/onnx/model_fp16.onnx',
-  },
-  {
-    id: 'yolo26n-int8',
-    name: 'YOLO26n Lite (INT8)',
-    filename: 'yolo26n-int8.onnx',
-    precision: 'INT8',
-    sizeLabel: '2.7 MB',
-    inputSize: 640,
-    url: 'https://huggingface.co/onnx-community/yolo26n-ONNX/resolve/main/onnx/model_int8.onnx',
+    url: FP16_LOCAL_URL,
+    bundled: true,
   },
 ];
 

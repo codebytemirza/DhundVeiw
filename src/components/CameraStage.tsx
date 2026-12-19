@@ -294,6 +294,7 @@ export function CameraStage({
     const cvCtx = cvCanvas.getContext('2d', { willReadFrequently: true });
 
     let rafId = 0;
+    let cancelled = false;
     let lastTs = performance.now();
     let lastHazeTs = 0;
     let lastCvTs = 0;
@@ -582,16 +583,30 @@ export function CameraStage({
         const targetSize = aiSizeOverrideRef.current ?? aiRef.current.inputSize;
         void createImageBitmap(glCanvas)
           .then((bitmap) => {
-            yoloWorker.postMessage(
-              {
-                type: 'frame',
-                bitmap,
-                inputSize: targetSize,
-                confThreshold: aiRef.current.confidenceThreshold,
-                classNames: aiRef.current.classNames,
-              },
-              [bitmap],
-            );
+            if (cancelled) {
+              bitmap.close();
+              yoloBusyRef.current = false;
+              return;
+            }
+            try {
+              yoloWorker.postMessage(
+                {
+                  type: 'frame',
+                  bitmap,
+                  inputSize: targetSize,
+                  confThreshold: aiRef.current.confidenceThreshold,
+                  classNames: aiRef.current.classNames,
+                },
+                [bitmap],
+              );
+            } catch {
+              try {
+                bitmap.close();
+              } catch {
+                // ignore
+              }
+              yoloBusyRef.current = false;
+            }
           })
           .catch(() => {
             yoloBusyRef.current = false;
@@ -639,6 +654,7 @@ export function CameraStage({
     }
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(rafId);
       pipeline.dispose();
     };
