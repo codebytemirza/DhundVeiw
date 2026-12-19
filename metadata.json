@@ -1,0 +1,6 @@
+{
+  "name": "DhundDrive",
+  "description": "Offline-capable fog and smoke driving assistant PWA with real-time WebGL dehazing, classical OpenCV pothole detection, and optional local YOLO26 ONNX warnings.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

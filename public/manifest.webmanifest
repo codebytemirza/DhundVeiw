@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "DhundDrive — Fog & Smoke Driving Assistant",
+  "short_name": "DhundDrive",
+  "description": "Offline-capable fog and smoke visibility enhancer with classical pothole detection and optional local YOLO26 ONNX alerts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0e13",
+  "theme_color": "#0b0e13",
+  "categories": ["utilities", "navigation", "safety"],
+  "icons": [
+    {
+      "src": "/icons/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
